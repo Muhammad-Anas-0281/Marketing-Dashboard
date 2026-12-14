@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+# synthetic sample sheets are part of the project (the parent folder ignores all .xlsx/.csv)
+!ingest/tests/samples/*.xlsx
+!ingest/tests/samples/*.csv
+web/node_modules/
+web/.next/
+web/next-env.d.ts
+web/*.tsbuildinfo
+backups/*
+!backups/.gitkeep
+__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,8 @@
+Date,Client,Campaign Name,Domain,Segmentation Used,Time,Sender,Subject line,Sent,Opens,Open %,Clicks,Click %,Unsubs,Unsub %,Bounce,Abuses,Bounce %,Abuse %,Hour
+"9/2/2026","AC","AutoShield","mail.alpha-example.com","SegA","11:04:00 PM","Auto Shield <noreply@mail.alpha-example.com>","Your Plan Details Are Updated","45837","14508","31.65","11","0.02","40","0.09","155","5","0.34","0.01","23"
+"9/2/2026","AC","AutoShield","mail.alpha-example.com","SegB","10:53:00 PM","Auto Shield <noreply@mail.alpha-example.com>","Your Plan Details Are Updated","30903","7631","24.69","6","0.02","18","0.06","109","8","0.35","0.03","22"
+"9/2/2026","BX","LifeCover","news.beta-example.com","SegA","8:11:00 PM","Life Cover <noreply@news.beta-example.com>","Get Your Free Quote","4490","111","2.47","1","0.02","0","0.0","10","0","0.22","0.0","20"
+"9/2/2026","BX","LifeCover","post.gamma-example.com","SegA","8:10:00 PM","Life Cover <noreply@post.gamma-example.com>","Get Your Free Quote","4490","4","0.09","0","0.0","0","0.0","10","0","0.22","0.0","20"
+"9/2/2026","CM","LoanRefi","mail.alpha-example.com","SegC","7:00:00 PM","Loan Team <noreply@mail.alpha-example.com>","Your Refinance Options","34913","17211","49.3","38","0.11","53","0.15","87","10","0.25","0.03","19"
+"9/3/2026","AC","AutoShield","mail.alpha-example.com","SegA","9:00:00 AM","Auto Shield <noreply@mail.alpha-example.com>","Plan Reminder","20000","5000","25.0","20","0.1","10","0.05","60","1","0.3","0.01","9"
+"9/3/2026","BX","LifeCover","news.beta-example.com","SegB","10:30:00 AM","Life Cover <noreply@news.beta-example.com>","Term Life Options","8000","300","3.75","2","0.03","1","0.01","20","0","0.25","0.0","10"

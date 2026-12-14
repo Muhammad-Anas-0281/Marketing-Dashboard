@@ -1,0 +1,11 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+python-multipart>=0.0.9
+polars>=1.10,<2
+fastexcel>=0.11
+psycopg[binary]>=3.2,<4
+pyyaml>=6
+# tests and sample generation
+pytest>=8
+httpx>=0.27
+xlsxwriter>=3.2

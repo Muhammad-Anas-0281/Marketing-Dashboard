@@ -1,0 +1,72 @@
+# Email Analytics Dashboard (Next.js edition): database + upload service + web app.
+# Start: docker compose up -d --build      Open: http://localhost:3000
+name: email-dashboard
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dashboard_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: email_analytics
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD:?set INGEST_DB_PASSWORD in .env}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?set WEB_DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:${DB_PORT_HOST:-5433}:5432"     # local access only (psql, DB tools)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashboard_admin -d email_analytics"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ingest:
+    build: ./ingest
+    image: email-dashboard/ingest:local
+    environment:
+      DB_HOST: db
+      DB_NAME: email_analytics
+      INGEST_DB_PASSWORD: ${INGEST_DB_PASSWORD}
+      INGEST_TOKEN: ${INGEST_TOKEN:?set INGEST_TOKEN in .env}
+      UPLOAD_DIR: /data/uploads
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+    volumes:
+      - uploads:/data/uploads                          # every uploaded file is kept here
+      - ./ingest/column_map.yaml:/srv/column_map.yaml:ro
+    depends_on:
+      db: {condition: service_healthy}
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    image: email-dashboard/web:local
+    environment:
+      DB_HOST: db
+      DB_NAME: email_analytics
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD}
+      INGEST_URL: http://ingest:8000
+      INGEST_TOKEN: ${INGEST_TOKEN}
+      UPLOAD_DIR: /data/uploads
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME:-admin}
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:-tww123}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      ALERT_BOUNCE_RATE: ${ALERT_BOUNCE_RATE:-0.02}
+      ALERT_ABUSE_RATE: ${ALERT_ABUSE_RATE:-0.001}
+      ALERT_UNSUB_RATE: ${ALERT_UNSUB_RATE:-0.005}
+    volumes:
+      - uploads:/data/uploads:ro
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      ingest: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:

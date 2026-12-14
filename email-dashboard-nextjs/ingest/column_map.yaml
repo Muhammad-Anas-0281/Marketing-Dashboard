@@ -1,0 +1,29 @@
+# Maps the headers in the uploaded sheet to standard column names.
+# Matching ignores upper/lower case and extra spaces. If the sheet renames a column,
+# add the new spelling here and restart the ingest service - no code change needed.
+# Columns that are not listed (for example "Open %", "Click %") are ignored:
+# every rate is recalculated from the counts.
+columns:
+  send_date:     ["date", "send date", "sent date"]
+  client:        ["client", "client name"]
+  campaign_name: ["campaign name", "campaign"]
+  domain:        ["domain", "sending domain"]
+  segment:       ["segmentation used", "segmentation", "segment", "list"]
+  send_time:     ["time", "send time"]
+  sender:        ["sender", "from", "from address"]
+  subject_line:  ["subject line", "subject"]
+  sent:          ["sent", "emails sent", "total sent"]
+  opens:         ["opens", "total opens"]
+  clicks:        ["clicks", "total clicks"]
+  unsubs:        ["unsubs", "unsubscribes", "unsubscribed"]
+  bounces:       ["bounce", "bounces"]
+  abuses:        ["abuses", "abuse", "spam complaints", "complaints"]
+  hour:          ["hour"]
+
+# Tried in order. %m/%d/%Y = month/day/year (9/2/2026 = 2 September 2026).
+# Real Excel date cells arrive as YYYY-MM-DD and are always understood.
+date_formats: ["%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y"]
+# Tried in order for the Time column (12-hour clock with AM/PM, or 24-hour).
+time_formats: ["%I:%M:%S %p", "%I:%M %p", "%H:%M:%S", "%H:%M"]
+# Excel: name of the tab to read. Empty = the tab whose headers match best.
+sheet_name: ""
