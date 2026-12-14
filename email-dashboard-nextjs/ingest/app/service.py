@@ -77,7 +77,7 @@ def _process_locked(conn, cfg, tmp, file_name, digest, size, uploaded_by) -> dic
         store.finish_upload(conn, upload_id, status="skipped", message=msg, duplicate_of=seen[0],
                             stored_path=archive(tmp, upload_id, file_name))
         conn.commit()
-        return {**base, "status": "skipped", "message": msg}
+        return {**base, "status": "skipped", "message": msg, "duplicate_of": seen[0]}
 
     try:
         sheet = read_sheet(tmp, cfg)

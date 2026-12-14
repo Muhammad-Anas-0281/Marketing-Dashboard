@@ -20,7 +20,7 @@ echarts.use([EBar, ELine, EPie, EFunnel, EHeat, ETreemap, EScatter, ERadar, EGau
 
 export { PALETTE };
 
-type Theme = { dark: boolean; text: string; muted: string; line: string; tooltipBg: string; tooltipBorder: string };
+type Theme = { dark: boolean; font: string; text: string; muted: string; line: string; tooltipBg: string; tooltipBorder: string };
 export type Fmt = "int" | "pct" | "compact";
 
 const fmt = (f: Fmt | undefined, v: unknown): string => {
@@ -29,25 +29,42 @@ const fmt = (f: Fmt | undefined, v: unknown): string => {
   if (f === "compact") return fmtCompact(n);
   return fmtInt(n);
 };
-const axisFmt = (f: Fmt | undefined) => (v: number) => (f === "pct" ? fmtPct(v, v !== 0 && Math.abs(v) < 0.01 ? 2 : 0) : fmtCompact(v));
+/** Axis ticks: as few decimals as the tick needs (1.5% stays 1.5%, not a second "2%"). */
+const pctDigits = (v: number) => {
+  const p = Math.abs(v * 100);
+  if (Math.abs(p - Math.round(p)) < 1e-6) return 0;
+  if (Math.abs(p * 10 - Math.round(p * 10)) < 1e-6) return 1;
+  return 2;
+};
+const axisFmt = (f: Fmt | undefined) => (v: number) => (f === "pct" ? fmtPct(v, pctDigits(v)) : fmtCompact(v));
+
+const FALLBACK_FONT = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+/** Canvas text cannot use CSS variables (an invalid font string silently falls back to 10px), so resolve the real family. */
+function pageFont(): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--font-inter").trim();
+  return v ? `${v}, ${FALLBACK_FONT}` : FALLBACK_FONT;
+}
 
 function useTheme(): Theme {
   const [dark, setDark] = useState(false);
+  const [font, setFont] = useState(FALLBACK_FONT);
   useEffect(() => {
     const read = () => setDark(document.documentElement.classList.contains("dark"));
     read();
+    setFont(pageFont());
     window.addEventListener("themechange", read);
     return () => window.removeEventListener("themechange", read);
   }, []);
   return dark
-    ? { dark, text: "#cbd5e1", muted: "#64748b", line: "rgba(148,163,184,0.14)", tooltipBg: "#0f172a", tooltipBorder: "#1e293b" }
-    : { dark, text: "#475569", muted: "#94a3b8", line: "#eef2f6", tooltipBg: "#ffffff", tooltipBorder: "#e2e8f0" };
+    ? { dark, font, text: "#cbd5e1", muted: "#64748b", line: "rgba(148,163,184,0.14)", tooltipBg: "#0f172a", tooltipBorder: "#1e293b" }
+    : { dark, font, text: "#475569", muted: "#94a3b8", line: "#eef2f6", tooltipBg: "#ffffff", tooltipBorder: "#e2e8f0" };
 }
 
 function base(t: Theme) {
   return {
     color: PALETTE,
-    textStyle: { fontFamily: "var(--font-inter), ui-sans-serif, system-ui", color: t.text },
+    textStyle: { fontFamily: t.font, color: t.text },
     tooltip: {
       backgroundColor: t.tooltipBg, borderColor: t.tooltipBorder, borderWidth: 1, padding: [8, 12],
       textStyle: { color: t.dark ? "#e2e8f0" : "#1e293b", fontSize: 12 },
@@ -185,7 +202,7 @@ export function BarChart({ items, format = "int", horizontal = false, color, hei
             color: new echarts.graphic.LinearGradient(horizontal ? 1 : 0, horizontal ? 0 : 0, 0, horizontal ? 0 : 1, [
               { offset: 0, color: color ?? PALETTE[0] }, { offset: 1, color: `${color ?? PALETTE[0]}aa` }]),
           },
-          label: { show: shown.length <= 25, position: horizontal ? "right" : "top", color: t.muted, fontSize: 10, formatter: (p: { value: number }) => fmt(format === "int" ? "compact" : format, p.value) },
+          label: { show: shown.length <= (horizontal ? 25 : 12), position: horizontal ? "right" : "top", color: t.muted, fontSize: 10, formatter: (p: { value: number }) => fmt(format === "int" ? "compact" : format, p.value) },
         }],
       };
     }} />
@@ -214,28 +231,71 @@ export function StackedBarChart({ categories, series, format = "int", horizontal
 }
 
 // ------------------------------------------------------------------ parts of a whole
-export function DonutChart({ items, format = "int", height = 300, hrefBase, maxSlices = 8 }: {
+/** Donut with the total in the middle and a legend of shares beside it (below it in narrow cards). */
+export function DonutChart({ items, format = "int", height = 300, hrefBase, maxSlices = 6 }: {
   items: Item[]; format?: Fmt; height?: number; hrefBase?: string; maxSlices?: number;
 }) {
   const open = useOpen(hrefBase);
-  const sorted = [...items].sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  const sorted = [...items].filter((d) => (d.value ?? 0) > 0).sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
   const top = sorted.slice(0, maxSlices);
-  const rest = sorted.slice(maxSlices).reduce((s, d) => s + (d.value ?? 0), 0);
-  const data = [...top.map((d) => ({ name: d.label, value: d.value })), ...(rest > 0 ? [{ name: "Others", value: rest }] : [])];
-  const total = data.reduce((s, d) => s + (d.value ?? 0), 0);
+  const restItems = sorted.slice(maxSlices);
+  const rest = restItems.reduce((s, d) => s + (d.value ?? 0), 0);
+  const slices = [
+    ...top.map((d, i) => ({ name: d.label, value: d.value ?? 0, color: PALETTE[i % PALETTE.length], link: true })),
+    ...(rest > 0 ? [{ name: `${restItems.length} other${restItems.length === 1 ? "" : "s"}`, value: rest, color: "#94a3b8", link: false }] : []),
+  ];
+  const total = slices.reduce((s, d) => s + d.value, 0);
+  const ring = Math.min(220, Math.max(170, Math.round(height * 0.68)));
+  const short = (v: number) => fmt(format === "int" ? "compact" : format, v);
+
   return (
-    <EChart height={height} onClick={open ? (p) => p.name !== "Others" && open(p.name) : undefined} build={(t) => ({
-      ...base(t),
-      tooltip: { ...base(t).tooltip, trigger: "item", formatter: (p: { marker: string; name: string; value: number; percent: number }) => `${p.marker}${p.name}<br/><b>${fmt(format, p.value)}</b> · ${p.percent.toFixed(1)}%` },
-      legend: { ...base(t).legend, top: "middle", right: 0, left: "auto", orient: "vertical", formatter: (n: string) => (n.length > 18 ? `${n.slice(0, 17)}…` : n) },
-      title: { text: fmtCompact(total), subtext: "total", left: "31.5%", top: "41%", textAlign: "center", itemGap: 2,
-        textStyle: { color: t.dark ? "#f1f5f9" : "#0f172a", fontSize: 20, fontWeight: 600 }, subtextStyle: { color: t.muted, fontSize: 11 } },
-      series: [{
-        type: "pie", radius: ["55%", "78%"], center: ["32%", "50%"], avoidLabelOverlap: true, padAngle: 2,
-        itemStyle: { borderRadius: 6, borderColor: t.dark ? "#0f172a" : "#fff", borderWidth: 2 },
-        label: { show: false }, data,
-      }],
-    })} />
+    <div className="@container">
+      <div className="flex flex-col items-center gap-5 @sm:flex-row">
+        <div className="relative w-full max-w-[230px] shrink-0 @sm:w-[44%]">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="num text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{short(total)}</span>
+            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">total</span>
+          </div>
+          <EChart height={ring} ariaLabel={`Share of total: ${slices.map((d) => d.name).join(", ")}`}
+            onClick={open ? (p) => { const d = slices.find((x) => x.name === p.name); if (d?.link) open(d.name); } : undefined}
+            build={(t) => ({
+              ...base(t),
+              legend: { show: false },
+              tooltip: { ...base(t).tooltip, trigger: "item", formatter: (p: { marker: string; name: string; value: number; percent: number }) =>
+                `${p.marker}${p.name}<br/><b>${fmt(format, p.value)}</b> · ${p.percent.toFixed(1)}%` },
+              series: [{
+                type: "pie", radius: ["64%", "90%"], center: ["50%", "50%"], padAngle: 1.5, startAngle: 90,
+                itemStyle: { borderRadius: 5, borderColor: t.dark ? "#0f172a" : "#fff", borderWidth: 2 },
+                label: { show: false }, labelLine: { show: false }, emphasis: { scale: true, scaleSize: 5 },
+                data: slices.map((d) => ({ name: d.name, value: d.value, itemStyle: { color: d.color } })),
+              }],
+            })} />
+        </div>
+        <ul className="w-full min-w-0 flex-1 space-y-2.5">
+          {slices.map((d) => {
+            const share = total ? d.value / total : 0;
+            return (
+              <li key={d.name}>
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: d.color }} />
+                  {open && d.link ? (
+                    <button onClick={() => open(d.name)} title={d.name}
+                      className="min-w-0 truncate text-left text-slate-700 hover:text-brand-600 dark:text-slate-200 dark:hover:text-brand-400">{d.name}</button>
+                  ) : (
+                    <span title={d.name} className="min-w-0 truncate text-slate-700 dark:text-slate-200">{d.name}</span>
+                  )}
+                  <span className="num ml-auto shrink-0 text-xs text-slate-400">{short(d.value)}</span>
+                  <span className="num w-12 shrink-0 text-right text-xs font-semibold text-slate-700 dark:text-slate-200">{(share * 100).toFixed(1)}%</span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5">
+                  <div className="h-full rounded-full" style={{ width: `${Math.max(share * 100, 0.5)}%`, background: d.color }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -319,7 +379,7 @@ export function HeatmapChart({ cells, xLabels, yLabels, format = "pct", height =
       grid: { left: 8, right: 8, top: 8, bottom: 56, containLabel: true },
       tooltip: { ...base(t).tooltip, trigger: "item", formatter: (p: { value: [number, number, number] }) =>
         `${yLabels[p.value[1]]} ${xLabels[p.value[0]]}:00<br/>${metricName}: <b>${fmt(format, p.value[2])}</b>` },
-      xAxis: { type: "category", data: xLabels, splitArea: { show: false }, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: t.muted, fontSize: 10 } },
+      xAxis: { type: "category", data: xLabels, splitArea: { show: false }, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: t.muted, fontSize: 10, interval: xLabels.length > 12 ? 2 : 0 } },
       yAxis: { type: "category", data: yLabels, inverse: true, axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: t.muted, fontSize: 11 } },
       visualMap: { min, max: max === min ? min + 1e-9 : max, calculable: true, orient: "horizontal", left: "center", bottom: 0, itemHeight: 160, itemWidth: 10,
         text: [fmt(format, max), fmt(format, min)], textStyle: { color: t.muted, fontSize: 10 },

@@ -9,6 +9,7 @@ import {
   type FilterKey, type Filters, type RangeKey,
 } from "@/lib/filters";
 import { fmtDate } from "@/lib/format";
+import { RefreshButton } from "./refresh-button";
 
 type Props = {
   options: Record<FilterKey, string[]>;
@@ -73,14 +74,15 @@ export function FilterBar({ options, period, bounds, hide = [] }: Props) {
             <RotateCcw className="h-3.5 w-3.5" /> Reset
           </button>
         )}
-        <div className="ml-auto flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="ml-auto flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
           {pending && <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />}
           {period && (
-            <span>
+            <span className="text-right">
               {fmtDate(period.from)} – {fmtDate(period.to)}
-              {period.prevFrom && <span className="hidden xl:inline"> · compared with {fmtDate(period.prevFrom, false)} – {fmtDate(period.prevTo, false)}</span>}
+              {period.prevFrom && <span className="hidden 2xl:inline"> · compared with {fmtDate(period.prevFrom, false)} – {fmtDate(period.prevTo, false)}</span>}
             </span>
           )}
+          <RefreshButton />
         </div>
       </div>
       {active.length > 0 && (

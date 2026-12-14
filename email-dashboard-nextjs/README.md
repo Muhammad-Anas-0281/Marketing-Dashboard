@@ -40,14 +40,21 @@ Want to look around before using real data? `make demo` loads a 60-day synthetic
 
 | Result | Meaning |
 |---|---|
-| **Upload complete** | All rows loaded. Shows how many dates were in the file and how many of them changed. |
-| **Uploaded – some rows were skipped** | Good rows loaded; some rows have a problem. The card lists the reasons, and **Download the rejected rows** gives a CSV with the sheet row number and the problem, so they can be fixed in the sheet. The next upload picks them up. |
-| **Nothing new in this file** | The exact same file was uploaded before; nothing changed. |
-| **Upload failed** | Nothing was loaded; the message says why (e.g. no tab has the columns Date, Campaign Name and Sent). |
+| **Dashboards updated** | Some dates in the file had new or corrected numbers, and those dates were replaced. The card shows how many dates were updated, how many rows were loaded and the dates the data covers. |
+| **Already up to date** | The file was read, but none of its numbers differ from what is already loaded. Nothing changes on the dashboards. Normal on a day when the sheet was not edited. |
+| **This exact file was uploaded before** | The same file (byte for byte) was uploaded earlier; nothing to do. |
+| **This file could not be loaded** | Nothing was loaded; the message says why (e.g. no tab has the columns Date, Campaign Name and Sent). |
 
-The **Upload & history** page shows how long ago the last upload was (orange after 26 hours), every
-upload with a link to download the original file and its rejected rows, and how many times each
-date's numbers have changed.
+If some rows have a problem, an orange box under the result lists the reasons. All other rows are
+still loaded. **Rows to fix (CSV)** downloads those rows with the sheet row number and the problem;
+fix them in the Google Sheet and the next upload picks them up.
+
+The **Upload & history** page shows how long ago the last upload was (orange after 26 hours), the
+history of every upload in plain words with links to the original file and its rows to fix, and
+(under **Data by date**) how many times each date's numbers have changed.
+
+Every dashboard has a **Refresh** button next to the filters. It reloads the numbers from the
+database without losing the filters, for example when someone else uploaded while the page was open.
 
 ## 3. How uploads are handled
 
