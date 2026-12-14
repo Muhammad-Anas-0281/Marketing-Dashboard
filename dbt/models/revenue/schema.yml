@@ -1,0 +1,16 @@
+version: 2
+models:
+  - name: fct_campaign_daily
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [campaign_name, date]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "revenue >= 0"
+  - name: rpt_unmatched_revenue
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "revenue >= 0"
+          config: {severity: warn}

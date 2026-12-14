@@ -1,0 +1,41 @@
+version: 2
+models:
+  - name: fct_email_sends
+    description: One row per send with current numbers.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [load_id, row_num]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "sent >= 0 and opens >= 0 and clicks >= 0 and unsubs >= 0 and bounces >= 0 and abuses >= 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "bounces <= sent and unsubs <= sent and abuses <= sent"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "opens <= sent"
+          config: {severity: warn}
+    columns:
+      - name: send_date
+        data_tests: [not_null]
+      - name: campaign_name
+        data_tests: [not_null]
+      - name: send_key
+        data_tests: [not_null]
+  - name: dim_campaign
+    columns:
+      - name: campaign_name
+        data_tests: [unique, not_null]
+  - name: dim_domain
+    columns:
+      - name: domain
+        data_tests: [unique, not_null]
+  - name: dim_date
+    columns:
+      - name: date
+        data_tests: [unique, not_null]
+  - name: rpt_date_versions
+    columns:
+      - name: data_date
+        data_tests: [unique, not_null]

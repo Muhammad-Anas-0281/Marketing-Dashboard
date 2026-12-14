@@ -1,0 +1,83 @@
+name: email-analytics
+
+x-superset: &superset
+  image: email-analytics/superset:local
+  env_file: .env
+  volumes:
+    - ./superset/superset_config.py:/app/pythonpath/superset_config.py:ro
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_started}
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    ports: ["127.0.0.1:5432:5432"]          # local tools only, never public
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER} -d ${DB_NAME}"]
+      interval: 10s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  superset-init:
+    <<: *superset
+    build: ./superset          # the only service that builds; the others reuse the image
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        superset db upgrade
+        superset fab create-admin --username "$$SUPERSET_ADMIN_USER" --firstname Admin --lastname User --email "$$SUPERSET_ADMIN_EMAIL" --password "$$SUPERSET_ADMIN_PASSWORD" || echo "admin already exists"
+        superset init
+    restart: "no"
+
+  superset:
+    <<: *superset
+    ports: ["127.0.0.1:8088:8088"]
+    depends_on:
+      superset-init: {condition: service_completed_successfully}
+
+  superset-worker:
+    <<: *superset
+    command: celery --app=superset.tasks.celery_app:app worker --pool=prefork -O fair -c 4
+    depends_on:
+      superset-init: {condition: service_completed_successfully}
+
+  superset-beat:
+    <<: *superset
+    command: celery --app=superset.tasks.celery_app:app beat --pidfile /tmp/celerybeat.pid -s /tmp/celerybeat-schedule
+    depends_on:
+      superset-init: {condition: service_completed_successfully}
+
+  pipeline:
+    build:
+      context: .
+      dockerfile: ingest/Dockerfile
+    image: email-analytics/pipeline:local
+    env_file: .env
+    environment:
+      DB_HOST: db
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"   # host user, so files in ./data can be moved
+    volumes:
+      - ./data:/data
+      - ./ingest/config:/app/config:ro         # column map edits apply without a rebuild
+    depends_on:
+      db: {condition: service_healthy}
+    profiles: ["jobs"]                         # not started by "up"; run on demand / by cron
+
+volumes:
+  pgdata:

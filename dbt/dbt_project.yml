@@ -1,0 +1,21 @@
+name: email_analytics
+version: "1.1.0"
+profile: email_analytics
+model-paths: ["models"]
+macro-paths: ["macros"]
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  email_analytics:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+    revenue:
+      # Future feature: set REVENUE_ENABLED=true in .env once the revenue sheet is complete.
+      +enabled: "{{ (env_var('REVENUE_ENABLED', 'false') | lower) == 'true' }}"
+      +schema: marts
+      +materialized: table

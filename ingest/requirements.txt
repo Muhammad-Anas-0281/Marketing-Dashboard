@@ -1,0 +1,9 @@
+polars>=1.10,<2
+fastexcel>=0.11          # calamine engine for pl.read_excel
+psycopg[binary]>=3.2,<4
+pyyaml>=6
+dbt-core~=1.10.0         # stable release line (pip otherwise picks a pre-release)
+dbt-postgres~=1.9.0
+pytest>=8
+ruff
+xlsxwriter               # only used to generate test fixtures

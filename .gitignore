@@ -1,0 +1,43 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+
+# --- Real data (the sheet exports, archives, rejects, backups) ---
+data/*
+!data/*/
+data/*/*
+!data/*/.gitkeep
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+!ingest/tests/fixtures/*.xlsx
+!ingest/tests/fixtures/*.csv
+backups/*
+!backups/.gitkeep
+*.dump
+
+# --- Generated / caches ---
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/*
+!logs/.gitkeep
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+
+# Internal report (names real clients/campaigns) - kept out of the public repository
+docs/Project_Report.pdf

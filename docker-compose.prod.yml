@@ -1,0 +1,14 @@
+services:
+  db:
+    ports: !reset []                        # no host port on the server
+    logging: &logs {driver: json-file, options: {max-size: "20m", max-file: "5"}}
+  superset:
+    logging: *logs
+    environment:
+      GUNICORN_WORKERS: "4"
+  superset-worker:
+    logging: *logs
+  superset-beat:
+    logging: *logs
+  pipeline:
+    logging: *logs

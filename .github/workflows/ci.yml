@@ -1,0 +1,50 @@
+name: ci
+on: [pull_request, push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env: {POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: analytics}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_NAME: analytics
+      POSTGRES_USER: postgres
+      POSTGRES_DB: analytics
+      PGPASSWORD: postgres
+      PGUSER: postgres
+      ETL_DB_USER: etl_user
+      ETL_DB_PASSWORD: ci_etl
+      DBT_DB_USER: dbt_user
+      DBT_DB_PASSWORD: ci_dbt
+      SUPERSET_RO_PASSWORD: ci_ro
+      SUPERSET_DB_PASSWORD: ci_ss
+      DATA_DIR: ${{ github.workspace }}/ci_data
+      COLUMN_MAP: ${{ github.workspace }}/ingest/config/column_map.yaml
+      DDL_FILE: ${{ github.workspace }}/ingest/sql/raw_tables.sql
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+      RUN_DB_TESTS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r ingest/requirements.txt
+      - run: ruff check .
+      - run: bash db/init/01_init.sh
+        env: {PGHOST: localhost}
+      - name: Unit + database tests
+        run: cd ingest && pytest -q
+      - name: Full load of the sample sheet exports, then dbt build and tests
+        run: |
+          psql -h localhost -d analytics -c "TRUNCATE raw.email_sends, raw.date_versions, ops.ingestion_log RESTART IDENTITY"
+          mkdir -p ci_data/inbox
+          cp ingest/tests/fixtures/sheet_export_day1.xlsx "ci_data/inbox/Campaign Report.xlsx"
+          (cd ingest && python -m src.main)
+          cp ingest/tests/fixtures/sheet_export_day2.xlsx "ci_data/inbox/Campaign Report.xlsx"
+          (cd ingest && python -m src.main)
+          cd dbt && dbt deps && dbt build
+      - name: Revenue models still compile (future feature)
+        run: cd dbt && REVENUE_ENABLED=true dbt compile --select path:models/revenue

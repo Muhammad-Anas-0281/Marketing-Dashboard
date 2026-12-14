@@ -1,0 +1,40 @@
+# Maps the headers found in uploaded files to the platform's standard column names.
+# Matching ignores upper/lower case and extra spaces. When the source sheet renames a
+# column, add the new spelling to the list - no code change needed.
+# Columns that are not listed here (for example "Open %", "Click %") are ignored:
+# every rate is recalculated from the counts.
+
+sends:                    # the daily Google Sheet: one row per individual send
+  send_date:     ["date", "send date", "sent date"]
+  client:        ["client", "client name"]
+  campaign_name: ["campaign name", "campaign"]
+  domain:        ["domain", "sending domain"]
+  segment:       ["segmentation used", "segmentation", "segment", "list"]
+  send_time:     ["time", "send time"]
+  sender:        ["sender", "from", "from address"]
+  subject_line:  ["subject line", "subject"]
+  sent:          ["sent", "emails sent", "total sent"]
+  opens:         ["opens", "total opens"]
+  clicks:        ["clicks", "total clicks"]
+  unsubs:        ["unsubs", "unsubscribes", "unsubscribed"]
+  bounces:       ["bounce", "bounces"]
+  abuses:        ["abuses", "abuse", "spam complaints", "complaints"]
+  hour:          ["hour"]
+
+revenue:                  # future: daily revenue per campaign (file name must start with "revenue")
+  campaign_name: ["campaign name", "campaign", "utm_campaign"]
+  revenue_date:  ["date", "revenue date", "order date"]
+  revenue:       ["revenue", "total revenue", "sales"]
+  orders:        ["orders", "conversions", "transactions"]
+  cost:          ["cost", "spend"]
+  currency:      ["currency"]
+
+settings:
+  # Tried in order. %m/%d/%Y = month/day/year (9/2/2026 = 2 September 2026).
+  # Real Excel date cells arrive as YYYY-MM-DD and are always understood.
+  date_formats: ["%Y-%m-%d", "%m/%d/%Y", "%m-%d-%Y"]
+  # Tried in order for the Time column (12-hour clock with AM/PM, or 24-hour).
+  time_formats: ["%I:%M:%S %p", "%I:%M %p", "%H:%M:%S", "%H:%M"]
+  # Excel workbooks: name of the tab to read. Leave empty to pick the first tab
+  # that contains the required columns automatically.
+  sheet_name: ""

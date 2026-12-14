@@ -1,0 +1,16 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: email_sends
+        description: One row per send per version of its date (written by the pipeline).
+        config:
+          loaded_at_field: loaded_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
+      - name: date_versions
+        description: Which upload last changed each date, with a content fingerprint.
+      - name: revenue
+        description: Future revenue rows (same versioning as sends).
