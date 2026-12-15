@@ -137,6 +137,7 @@ bounce rate is above **2 %**, abuse rate above **0.1 %** or unsub rate above **0
 | `WEB_PORT` | `3000` | Port of the dashboard on this machine |
 | `DB_PORT_HOST` | `5433` | Database port on this machine (local access only) |
 | `MAX_UPLOAD_MB` | `25` | Largest file accepted |
+| `TZ` | `Asia/Kolkata` | Time zone for the dates and times shown on the dashboard (e.g. last upload, upload history) |
 | `ALERT_BOUNCE_RATE` / `ALERT_ABUSE_RATE` / `ALERT_UNSUB_RATE` | `0.02` / `0.001` / `0.005` | Alert limits |
 | `POSTGRES_PASSWORD`, `INGEST_DB_PASSWORD`, `WEB_DB_PASSWORD`, `INGEST_TOKEN` | random | Internal passwords (set once by `make setup`; changing database passwords later needs a fresh database) |
 

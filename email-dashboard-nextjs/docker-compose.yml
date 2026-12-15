@@ -59,6 +59,7 @@ services:
       ALERT_BOUNCE_RATE: ${ALERT_BOUNCE_RATE:-0.02}
       ALERT_ABUSE_RATE: ${ALERT_ABUSE_RATE:-0.001}
       ALERT_UNSUB_RATE: ${ALERT_UNSUB_RATE:-0.005}
+      TZ: ${TZ:-Asia/Kolkata}   # time zone for dates and times shown on the dashboard
     volumes:
       - uploads:/data/uploads:ro
     ports:
